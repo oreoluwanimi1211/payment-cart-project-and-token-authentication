@@ -822,3 +822,207 @@ This removes the need to manually provide the user ID when creating an order.
 **Library:** djangorestframework-simplejwt
 
 **Testing Tool:** Postman
+
+# Paystack Payment Integration Documentation
+
+## 1. Overview
+
+This project integrates Paystack as a payment gateway for processing customer payments.
+
+The integration allows customers to initiate payments, access the Paystack checkout page, and make payments using supported payment methods.
+
+The integration is currently running in **Test Mode**.
+
+## 2. Payment Initialization
+
+The payment initialization process begins when a customer requests to pay for an order.
+
+### Process
+
+1. The customer selects an order for payment.
+2. Django retrieves the order using its unique order ID.
+3. The application prepares the payment details.
+4. The application sends a payment initialization request to Paystack.
+5. Paystack processes the request and returns an authorization response.
+6. The application returns the authorization URL to the customer.
+
+### Successful Initialization Response
+
+HTTP Status: `200 OK`
+
+```json
+{
+    "status": true,
+    "message": "Authorization URL created",
+    "data": {
+        "authorization_url": "https://checkout.paystack.com/...",
+        "access_code": "...",
+        "reference": "T810610508342355"
+    }
+}
+```
+
+### Understanding the Response
+
+| Field | Description |
+|---|---|
+| status | Indicates whether initialization succeeded. |
+| message | Confirmation message from the application. |
+| authorization_url | URL used to access Paystack checkout. |
+| access_code | Unique checkout access code. |
+| reference | Unique transaction reference used for verification. |
+
+## 3. Paystack Checkout
+
+After successful initialization, the customer is redirected to the authorization URL.
+
+The checkout page displays the available payment methods.
+
+### Supported Payment Methods
+
+- Card payment.
+- Bank transfer.
+- Bank payment.
+- USSD.
+
+The checkout page also displays the customer's email address and the amount to be paid.
+
+Example:
+
+- Customer email: oladimejioreoluwa070@g...
+- Amount: NGN 412
+- Environment: Test Mode.
+
+## 4. Testing Payment Transactions
+
+Paystack provides test scenarios for checking different payment outcomes.
+
+### Available Test Scenarios
+
+**A. Successful Payment**
+
+Simulates a successful transaction.
+
+Expected behaviour:
+- Paystack processes the test transaction.
+- The customer returns to the configured callback URL.
+- The application verifies the transaction reference.
+- The order is marked as paid only after successful verification.
+
+**B. Bank Authentication**
+
+Tests a transaction requiring additional bank authentication.
+
+**C. Declined Payment**
+
+Simulates an unsuccessful transaction.
+
+Expected behaviour:
+- The application must not mark the order as paid.
+- The customer receives an appropriate payment failure response.
+
+## 5. Payment Verification
+
+Payment initialization does not mean the transaction has been completed.
+
+After checkout, the application must verify the transaction with Paystack using the transaction reference.
+
+The verification process should:
+
+1. Retrieve the transaction reference.
+2. Send a verification request to Paystack.
+3. Check the transaction status.
+4. Confirm the transaction amount.
+5. Confirm the transaction currency.
+6. Confirm the reference belongs to the expected order.
+7. Update the order's payment status only after successful verification.
+
+**Security requirement:** Never trust the callback redirect alone as proof of payment. Verify the transaction directly with Paystack's API.
+
+## 6. Order Payment Status
+
+The Order model contains a payment status field:
+
+```python
+paid = models.BooleanField(default=False)
+```
+
+Expected behaviour:
+
+- Before payment: `paid = False`
+- After successful verification: `paid = True`
+- After declined payment: `paid = False`
+
+## 7. Payment Flow Architecture
+
+```text
+Customer
+   |
+   v
+Select Order
+   |
+   v
+Initiate Payment API
+   |
+   v
+Django Payment View
+   |
+   v
+Paystack API
+   |
+   v
+Authorization URL
+   |
+   v
+Paystack Checkout
+   |
+   v
+Customer Makes Payment
+   |
+   v
+Callback URL
+   |
+   v
+Verify Transaction
+   |
+   v
+Update Order Payment Status
+```
+
+## 8. Current Implementation Status
+
+| Component | Status |
+|---|---|
+| Paystack account setup | Completed |
+| Paystack test configuration | Completed |
+| Payment initialization | Tested successfully |
+| Authorization URL generation | Tested successfully |
+| Checkout page | Tested successfully |
+| Card payment | Awaiting transaction test |
+| Bank transfer | Awaiting transaction test |
+| Payment verification | Pending confirmation |
+| Order payment status update | Pending confirmation |
+
+## 9. Important Security Practices
+
+- Store Paystack secret keys in environment variables.
+- Never expose secret keys in frontend applications or GitHub repositories.
+- Verify every transaction through Paystack's API.
+- Validate payment amount and currency.
+- Prevent duplicate payment verification from processing an order multiple times.
+- Associate transactions with the correct order.
+- Use HTTPS in production.
+
+## 10. Conclusion
+
+The Paystack payment initialization process has been implemented and tested successfully.
+
+The application successfully communicates with Paystack, receives an authorization URL, and redirects customers to the checkout page.
+
+The remaining implementation work involves completing transaction verification and updating the order payment status based on verified transaction results.
+
+**Environment:** Django REST Framework, Python, Paystack API, Postman.
+
+**Payment currency:** NGN (Nigerian Naira).
+
+**Current mode:** Test Mode.

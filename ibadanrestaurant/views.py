@@ -63,7 +63,8 @@ Order class
 
 '''
 class OrderCreateAPIView(APIView):
-    permission_classes = [IsAuthenticated]
+    # permission_classes = [IsAuthenticated]
+    permission_classes = [IsAdminUser]
 
     def post(self, request):
         serializer = OrderSerializers(data=request.data)
